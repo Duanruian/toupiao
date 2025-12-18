@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投票页面</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        main {
+            padding: 30px;
+        }
+        
+        .vote-info {
+            margin-bottom: 30px;
+        }
+        
+        .vote-description {
+            color: #666;
+            margin: 10px 0 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .option:hover {
+            border-color: #667eea;
+            background: #f8f9fa;
+        }
+        
+        .option.selected {
+            border-color: #667eea;
+            background: #e7f5ff;
+        }
+        
+        .option input {
+            margin-right: 10px;
+        }
+        
+        .option-text {
+            flex: 1;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 500;
+            transition: opacity 0.3s;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .vote-stat {
+            margin: 15px 0;
+        }
+        
+        .stat-item {
+            margin-bottom: 10px;
+        }
+        
+        .stat-bar {
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        .vote-count {
+            font-weight: 500;
+            color: #667eea;
+        }
+        
+        .error {
+            color: #dc3545;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            header, main {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 id="voteTitle">投票标题</h1>
+            <p id="voteDescription">投票描述</p>
+        </header>
+        
+        <main>
+            <div id="loading" class="loading">
+                加载中...
+            </div>
+            
+            <div id="error" class="error" style="display: none;"></div>
+            
+            <div id="voteContent" style="display: none;">
+                <div class="vote-info">
+                    <p>总票数: <span id="totalVotes">0</span></p>
+                </div>
+                
+                <form id="voteForm">
+                    <div class="form-group">
+                        <label for="voterName">您的名字（可选）：</label>
+                        <input type="text" id="voterName" placeholder="输入您的名字或保持匿名">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>请选择：</label>
+                        <div id="optionsContainer"></div>
+                    </div>
+                    
+                    <button type="submit" class="btn" id="submitBtn">提交投票</button>
+                </form>
+                
+                <div id="voteResult" class="result" style="display: none;"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 从URL获取投票ID
+        function getVoteIdFromUrl() {
+            const path = window.location.pathname;
+            const match = path.match(/\/vote\/(.+)/);
+            return match ? match[1] : null;
+        }
+
+        // 加载投票数据
+        async function loadVote() {
+            const voteId = getVoteIdFromUrl();
+            
+            if (!voteId) {
+                showError('无效的投票链接');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/vote/${voteId}`);
+                const result = await response.json();
+                
+                const loading = document.getElementById('loading');
+                const error = document.getElementById('error');
+                const content = document.getElementById('voteContent');
+                
+                if (result.success) {
+                    loading.style.display = 'none';
+                    content.style.display = 'block';
+                    
+                    // 显示投票信息
+                    document.getElementById('voteTitle').textContent = result.data.title;
+                    document.getElementById('voteDescription').textContent = result.data.description || '暂无描述';
+                    document.getElementById('totalVotes').textContent = result.data.totalVotes;
+                    
+                    // 显示选项
+                    const optionsContainer = document.getElementById('optionsContainer');
+                    optionsContainer.innerHTML = result.data.options.map((option, index) => `
+                        <label class="option" onclick="selectOption(${index})">
+                            <input type="radio" name="option" value="${index}" required>
+                            <span class="option-text">${option.text}</span>
+                            <span class="vote-count">${option.votes || 0} 票</span>
+                        </label>
+                    `).join('');
+                    
+                    // 如果有投票结果，显示统计
+                    if (result.data.totalVotes > 0) {
+                        showVoteStats(result.data);
+                    }
+                } else {
+                    loading.style.display = 'none';
+                    error.style.display = 'block';
+                    error.textContent = result.message;
+                }
+            } catch (error) {
+                console.error('加载投票失败:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent = '加载投票失败，请检查网络连接';
+            }
+        }
+
+        // 选择选项
+        function selectOption(index) {
+            document.querySelectorAll('.option').forEach((opt, i) => {
+                if (i === index) {
+                    opt.classList.add('selected');
+                    opt.querySelector('input').checked = true;
+                } else {
+                    opt.classList.remove('selected');
+                }
+            });
+        }
+
+        // 显示投票统计
+        function showVoteStats(voteData) {
+            const totalVotes = voteData.totalVotes;
+            const resultDiv = document.getElementById('voteResult');
+            
+            resultDiv.innerHTML = `
+                <h3>投票结果</h3>
+                <div class="vote-stat">
+                    ${voteData.options.map(option => {
+                        const percentage = totalVotes > 0 ? Math.round((option.votes / totalVotes) * 100) : 0;
+                        return `
+                            <div class="stat-item">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span>${option.text}</span>
+                                    <span>${option.votes} 票 (${percentage}%)</span>
+                                </div>
+                                <div class="stat-bar">
+                                    <div class="stat-fill" style="width: ${percentage}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+                <p>总票数: ${totalVotes}</p>
+            `;
+            resultDiv.style.display = 'block';
+        }
+
+        // 提交投票
+        document.getElementById('voteForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const voteId = getVoteIdFromUrl();
+            const selectedOption = document.querySelector('input[name="option"]:checked');
+            const voterName = document.getElementById('voterName').value.trim();
+            
+            if (!selectedOption) {
+                alert('请选择一个选项');
+                return;
+            }
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '提交中...';
+            
+            try {
+                const response = await fetch(`/api/vote/${voteId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        optionIndex: parseInt(selectedOption.value),
+                        voterName: voterName || undefined
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 显示成功消息
+                    const resultDiv = document.getElementById('voteResult');
+                    resultDiv.innerHTML = `
+                        <h3>✅ 投票成功！</h3>
+                        <p>感谢您的参与</p>
+                        <div class="vote-stat">
+                            ${result.data.options.map((option, index) => `
+                                <div class="stat-item">
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span>${option.text}</span>
+                                        <span>${option.votes} 票</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <p>总票数: ${result.data.totalVotes}</p>
+                    `;
+                    resultDiv.style.display = 'block';
+                    
+                    // 禁用表单
+                    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+                        radio.disabled = true;
+                    });
+                    document.getElementById('voterName').disabled = true;
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = '已投票';
+                    
+                    // 更新总票数
+                    document.getElementById('totalVotes').textContent = result.data.totalVotes;
+                } else {
+                    alert(result.message);
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '提交投票';
+                }
+            } catch (error) {
+                console.error('提交投票失败:', error);
+                alert('提交投票失败，请稍后重试');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '提交投票';
+            }
+        });
+
+        // 显示错误
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error').textContent = message;
+        }
+
+        // 页面加载时加载投票数据
+        document.addEventListener('DOMContentLoaded', loadVote);
+    </script>
+</body>
+</html>

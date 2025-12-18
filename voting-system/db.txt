@@ -1,0 +1,26 @@
+{
+  "votes": {
+    "1": {
+      "id": "1",
+      "title": "123",
+      "description": "123",
+      "options": [
+        {
+          "id": 0,
+          "text": "1",
+          "votes": 0
+        },
+        {
+          "id": 1,
+          "text": "2",
+          "votes": 0
+        }
+      ],
+      "createdAt": "2025-12-18T11:14:24.548Z",
+      "isActive": true,
+      "totalVotes": 0,
+      "voters": []
+    }
+  },
+  "lastId": "1"
+}

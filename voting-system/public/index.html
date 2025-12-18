@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投票系统 - 首页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            opacity: 0.9;
+            font-size: 1.2em;
+        }
+        
+        main {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .option-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .option-input input {
+            flex: 1;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: opacity 0.3s;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+        }
+        
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e7f5ff;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .vote-link {
+            word-break: break-all;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-family: monospace;
+        }
+        
+        #voteList {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .vote-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .vote-info {
+            flex: 1;
+        }
+        
+        .vote-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            header, main {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 投票系统</h1>
+            <p class="subtitle">创建、分享、收集意见</p>
+        </header>
+        
+        <main>
+            <section class="section">
+                <h2>创建新投票</h2>
+                <form id="createVoteForm">
+                    <div class="form-group">
+                        <label for="title">投票标题：</label>
+                        <input type="text" id="title" placeholder="输入投票标题" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">投票描述（可选）：</label>
+                        <textarea id="description" placeholder="输入投票描述"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>投票选项：</label>
+                        <div id="optionsContainer">
+                            <div class="option-input">
+                                <input type="text" class="option" placeholder="选项1" required>
+                                <button type="button" class="btn btn-danger remove-option">删除</button>
+                            </div>
+                            <div class="option-input">
+                                <input type="text" class="option" placeholder="选项2" required>
+                                <button type="button" class="btn btn-danger remove-option">删除</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-secondary" id="addOption">+ 添加选项</button>
+                    </div>
+                    
+                    <button type="submit" class="btn">创建投票</button>
+                </form>
+                
+                <div id="createResult" class="result" style="display: none;"></div>
+            </section>
+            
+            <section class="section">
+                <h2>所有投票</h2>
+                <button class="btn" id="refreshList">刷新列表</button>
+                <div id="voteList"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // 添加选项
+        document.getElementById('addOption').addEventListener('click', () => {
+            const container = document.getElementById('optionsContainer');
+            const div = document.createElement('div');
+            div.className = 'option-input';
+            div.innerHTML = `
+                <input type="text" class="option" placeholder="选项${container.children.length + 1}" required>
+                <button type="button" class="btn btn-danger remove-option">删除</button>
+            `;
+            container.appendChild(div);
+            
+            // 添加删除事件
+            div.querySelector('.remove-option').addEventListener('click', () => {
+                if (container.children.length > 2) {
+                    container.removeChild(div);
+                } else {
+                    alert('至少需要两个选项');
+                }
+            });
+        });
+
+        // 初始化删除按钮事件
+        document.querySelectorAll('.remove-option').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const container = document.getElementById('optionsContainer');
+                if (container.children.length > 2) {
+                    this.parentElement.remove();
+                } else {
+                    alert('至少需要两个选项');
+                }
+            });
+        });
+
+        // 创建投票
+        document.getElementById('createVoteForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const options = Array.from(document.querySelectorAll('.option'))
+                .map(input => input.value.trim())
+                .filter(value => value);
+            
+            if (options.length < 2) {
+                alert('至少需要两个选项');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/admin/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ title, description, options })
+                });
+                
+                const result = await response.json();
+                const resultDiv = document.getElementById('createResult');
+                
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <h3>✅ 投票创建成功！</h3>
+                        <p><strong>投票ID：</strong>${result.data.voteId}</p>
+                        <p><strong>投票链接：</strong></p>
+                        <div class="vote-link">
+                            <a href="${result.data.voteLink}" target="_blank">${result.data.voteLink}</a>
+                        </div>
+                        <p><strong>API链接：</strong></p>
+                        <div class="vote-link">
+                            <a href="${result.data.adminLink}" target="_blank">${result.data.adminLink}</a>
+                        </div>
+                    `;
+                    resultDiv.style.display = 'block';
+                    
+                    // 清空表单
+                    document.getElementById('createVoteForm').reset();
+                    // 重置选项
+                    document.getElementById('optionsContainer').innerHTML = `
+                        <div class="option-input">
+                            <input type="text" class="option" placeholder="选项1" required>
+                            <button type="button" class="btn btn-danger remove-option">删除</button>
+                        </div>
+                        <div class="option-input">
+                            <input type="text" class="option" placeholder="选项2" required>
+                            <button type="button" class="btn btn-danger remove-option">删除</button>
+                        </div>
+                    `;
+                    
+                    // 重新绑定删除按钮事件
+                    document.querySelectorAll('.remove-option').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const container = document.getElementById('optionsContainer');
+                            if (container.children.length > 2) {
+                                this.parentElement.remove();
+                            } else {
+                                alert('至少需要两个选项');
+                            }
+                        });
+                    });
+                    
+                    // 刷新投票列表
+                    loadVotes();
+                } else {
+                    resultDiv.innerHTML = `<p style="color: #dc3545;">❌ ${result.message}</p>`;
+                    resultDiv.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('创建投票失败:', error);
+                const resultDiv = document.getElementById('createResult');
+                resultDiv.innerHTML = `<p style="color: #dc3545;">❌ 创建投票失败，请检查服务器连接</p>`;
+                resultDiv.style.display = 'block';
+            }
+        });
+
+        // 加载投票列表
+        async function loadVotes() {
+            try {
+                const response = await fetch('/api/admin/list');
+                const result = await response.json();
+                
+                const voteList = document.getElementById('voteList');
+                
+                if (result.success && result.data.length > 0) {
+                    voteList.innerHTML = result.data.map(vote => `
+                        <div class="vote-item">
+                            <div class="vote-info">
+                                <h3>${vote.title}</h3>
+                                <p>${vote.description || '无描述'}</p>
+                                <small>创建时间：${new Date(vote.createdAt).toLocaleString()}</small>
+                                <small> | 总票数：${vote.totalVotes}</small>
+                                <small> | 状态：${vote.isActive ? '进行中' : '已结束'}</small>
+                            </div>
+                            <div class="vote-actions">
+                                <a href="/vote/${vote.id}" target="_blank" class="btn">投票</a>
+                                <a href="/api/admin/detail/${vote.id}" target="_blank" class="btn btn-secondary">详情</a>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    voteList.innerHTML = '<p>暂无投票</p>';
+                }
+            } catch (error) {
+                console.error('加载投票列表失败:', error);
+                document.getElementById('voteList').innerHTML = '<p>加载失败</p>';
+            }
+        }
+
+        // 刷新列表
+        document.getElementById('refreshList').addEventListener('click', loadVotes);
+
+        // 页面加载时自动加载投票列表
+        document.addEventListener('DOMContentLoaded', loadVotes);
+    </script>
+</body>
+</html>
